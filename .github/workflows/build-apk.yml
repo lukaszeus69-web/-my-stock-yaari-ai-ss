@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   ANDROID_PROJECT_DIR: MyStockYaariAI
@@ -19,6 +19,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract uploaded project archive into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="MY_STOCK_YAARI_AI_CONTINUED.zip"
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "::error::Expected $ARCHIVE in the repository root."
+            exit 1
+          fi
+          mkdir -p .project-import
+          unzip -oq "$ARCHIVE" -d .project-import
+          rsync -a --exclude='.github/workflows/build-apk.yml' .project-import/ ./
+          rm -rf .project-import
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!MY_STOCK_YAARI_AI_CONTINUED.zip'
+          if ! git diff --cached --quiet; then
+            git commit -m "Import MY STOCK YAARI AI project source"
+            git push origin HEAD:main
+          else
+            echo "Project source already imported; no repository changes needed."
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
