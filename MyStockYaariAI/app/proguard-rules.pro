@@ -1,0 +1,2 @@
+-keep class com.mystockyaari.ai.data.model.** { *; }
+-keep class com.mystockyaari.ai.data.local.** { *; }
